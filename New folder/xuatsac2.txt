@@ -1,0 +1,96 @@
+Phân tích vấn đề
+
+Trong hệ thống Microservices, Order Service phải gọi sang Product Service để lấy giá và kiểm tra tồn kho.
+Nếu Product Service bị sập hoặc phản hồi chậm, Order Service sẽ bị treo (timeout).
+
+Điều này dẫn đến hiện tượng Cascading Failure (lỗi dây chuyền), khi một service lỗi kéo theo các service khác bị ảnh hưởng.
+
+Các giải pháp ngăn chặn lỗi dây chuyền
+
+a. Timeout Handling
+
+Đặt thời gian chờ (timeout) cho các request giữa các service
+Nếu quá thời gian quy định, request sẽ bị hủy
+Giúp tránh việc thread bị treo vô hạn
+
+b. Retry (Thử lại)
+
+Khi request thất bại tạm thời, hệ thống sẽ thử gọi lại
+Giới hạn số lần retry để tránh quá tải
+Phù hợp với lỗi mạng tạm thời
+
+c. Circuit Breaker
+
+Khi một service liên tục lỗi, hệ thống sẽ “ngắt mạch” (không gọi nữa)
+Sau một thời gian sẽ thử lại (half-open)
+Giúp bảo vệ hệ thống khỏi quá tải
+
+d. Fallback (Dữ liệu dự phòng)
+
+Khi service chính không hoạt động, trả về dữ liệu mặc định
+Giúp luồng nghiệp vụ không bị gián đoạn hoàn toàn
+Thực hành: Gọi API từ Order Service sang Product Service
+
+Sử dụng RestTemplate để gọi API:
+
+@Autowired
+private RestTemplate restTemplate;
+
+public int getProductPrice(Long productId) {
+    String url = "http://localhost:8082/api/v1/products/" + productId;
+
+    try {
+        ProductResponse product = restTemplate.getForObject(url, ProductResponse.class);
+        return product.getPrice();
+    } catch (Exception ex) {
+        // fallback khi lỗi
+        throw new RuntimeException("PRODUCT_SERVICE_DOWN");
+    }
+}
+Xử lý lỗi & Fallback
+
+Trong Order Service:
+
+public int getProductPrice(Long productId) {
+    try {
+        String url = "http://localhost:8082/api/v1/products/" + productId;
+        ProductResponse product = restTemplate.getForObject(url, ProductResponse.class);
+        return product.getPrice();
+    } catch (Exception ex) {
+        // 🔥 fallback: trả giá mặc định
+        return 100;
+    }
+}
+Trả lỗi thân thiện cho người dùng
+
+Trong GlobalExceptionHandler:
+
+@ExceptionHandler(RuntimeException.class)
+@ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+public ApiResponseError handleServiceDown(RuntimeException ex) {
+    return ApiResponseError.builder()
+            .timestamp(LocalDateTime.now())
+            .status(503)
+            .error("Service Unavailable")
+            .message("Dịch vụ sản phẩm hiện không khả dụng, vui lòng thử lại sau")
+            .build();
+}
+Kết quả kiểm thử
+
+Khi Product Service bị tắt:
+
+Order Service không bị sập
+API tạo đơn hàng vẫn trả về JSON hợp lệ
+Có thể:
+Trả lỗi thân thiện (503)
+Hoặc dùng fallback để tiếp tục xử lý
+
+Log hệ thống ghi nhận lỗi kết nối nhưng service vẫn hoạt động bình thường.
+
+Kết luận
+
+Việc áp dụng các kỹ thuật như Timeout, Retry, Circuit Breaker và Fallback giúp hệ thống Microservices:
+
+Tránh lỗi dây chuyền
+Tăng khả năng chịu lỗi (fault tolerance)
+Đảm bảo trải nghiệm người dùng ổn định hơn

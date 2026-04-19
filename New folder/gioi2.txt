@@ -1,0 +1,47 @@
+Thiết kế lưu trữ dữ liệu
+
+Trong kiến trúc Microservices, mỗi service sẽ quản lý một cơ sở dữ liệu riêng biệt (Database per Service).
+Cụ thể:
+
+Customer Service sử dụng database customer_db
+Product Service sử dụng database product_db
+Order Service sử dụng database order_db
+
+Do các database tách biệt, không thể sử dụng khóa ngoại (@JoinColumn) hoặc @ManyToOne để liên kết giữa các bảng ở các service khác nhau.
+
+Thay vào đó, Order Service chỉ lưu trữ customerId và productId dưới dạng số (Long). Đây là cách liên kết logic (logical relationship) thay vì liên kết vật lý (physical relationship).
+
+Xử lý dữ liệu giữa các service
+
+Khi cần thông tin chi tiết về khách hàng hoặc sản phẩm, Order Service sẽ gọi API từ các service tương ứng:
+
+Gọi Customer Service để lấy thông tin khách hàng
+Gọi Product Service để lấy thông tin sản phẩm
+
+Ví dụ: lấy giá sản phẩm từ Product Service để tính tổng tiền đơn hàng.
+Trong bài tập này, việc lấy giá được giả lập thay vì gọi API thật.
+
+Thiết kế DTO
+
+Sử dụng DTO để trao đổi dữ liệu:
+
+OrderRequestDTO: nhận customerId, productId, quantity
+OrderResponseDTO: trả về id, customerId, productId, orderDate, totalAmount
+
+Việc sử dụng DTO giúp tách biệt giữa entity và dữ liệu trả về, đồng thời dễ dàng mở rộng khi tích hợp với các service khác.
+
+Xử lý lỗi
+Nếu quantity <= 0: trả về lỗi 400 Bad Request
+Nếu lưu dữ liệu thất bại: trả về lỗi 500 Internal Server Error
+
+Sử dụng GlobalExceptionHandler để bắt lỗi và trả về theo định dạng chuẩn ApiResponseError gồm:
+
+timestamp
+status
+error
+message
+Kết luận
+
+Trong Microservices, không sử dụng @JoinColumn vì các service có database riêng.
+Việc chỉ lưu ID giúp đảm bảo tính loose coupling giữa các service.
+Các service giao tiếp với nhau thông qua API thay vì truy cập trực tiếp database của nhau.

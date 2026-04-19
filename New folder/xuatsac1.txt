@@ -1,0 +1,55 @@
+Mô tả thí nghiệm
+
+Hệ thống gồm 3 service chạy độc lập:
+
+Customer Service (port 8081, database customer_db)
+Product Service (port 8082, database product_db)
+Order Service (port 8083, database order_db)
+
+Thực hiện các bước:
+
+Tạo Customer thông qua API của Customer Service
+Tạo Product thông qua API của Product Service
+Tạo Order thông qua API của Order Service
+
+Sau đó tiến hành tắt (stop) Product Service và tiếp tục gọi API của Customer Service.
+
+Kết quả quan sát
+
+Sau khi Product Service bị tắt:
+
+Customer Service vẫn hoạt động bình thường
+Các API như tạo hoặc lấy thông tin khách hàng vẫn trả về dữ liệu thành công
+Không bị ảnh hưởng bởi việc Product Service bị sập
+Giải thích
+
+Trong kiến trúc Microservices:
+
+Mỗi service là một hệ thống độc lập
+Có database riêng và chạy trên port riêng
+Không phụ thuộc trực tiếp vào database hoặc logic của service khác
+
+Do đó:
+
+Khi Product Service bị tắt, Customer Service không bị ảnh hưởng
+Điều này thể hiện tính độc lập và khả năng chịu lỗi (fault tolerance) của hệ thống
+So sánh với Monolithic Architecture
+
+Trong kiến trúc Monolith:
+
+Tất cả chức năng nằm trong một ứng dụng duy nhất
+Chỉ có một server và một database
+
+Khi server bị sập:
+
+Toàn bộ hệ thống ngừng hoạt động
+Không thể truy cập bất kỳ chức năng nào
+
+Ngược lại, trong Microservices:
+
+Nếu một service bị lỗi, các service khác vẫn hoạt động
+Hệ thống có khả năng chịu lỗi tốt hơn
+Kết luận
+
+Kết quả kiểm thử cho thấy Customer Service vẫn hoạt động bình thường khi Product Service bị tắt.
+Điều này chứng minh rằng Microservices có tính độc lập cao và khả năng chịu lỗi tốt hơn so với kiến trúc Monolith.

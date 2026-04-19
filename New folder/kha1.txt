@@ -1,0 +1,57 @@
+Mục tiêu
+Áp dụng bài học Phân tách module (S1-L4) và Tư duy DDD (S1-L3) để thiết kế hệ thống Thương mại điện tử (TMĐT).
+Thiết kế tổng thể
+
+Hệ thống TMĐT được phân tách thành 3 Microservices Spring Boot độc lập, mỗi service có database riêng biệt và không được gọi trực tiếp vào code của nhau.
+Danh sách 3 Service:
+
+Customer Service
+Product Service
+Order Service
+
+
+Thông tin chi tiết từng Service
+
+• Customer Service
+
+Project Name: customer-service
+Database: customer_db
+Port: 8080
+Entity: Customer
+Thuộc tính: id, fullName, email, password, address
+
+• Product Service
+
+Project Name: product-service
+Database: product_db
+Port: 8081
+Entity: Product
+Thuộc tính: id, name, price, stockQuantity, description
+
+• Order Service
+
+Project Name: order-service
+Database: order_db
+Port: 8082
+Entity: Order
+Thuộc tính: id, customerId, orderDate, totalAmount, status
+
+
+Sơ đồ kiến trúc
+
+Customer Service (customer_db)  <-->  Order Service (order_db)
+Product Service (product_db)   <-->  Order Service (order_db)
+Mỗi service có database riêng và chỉ giao tiếp với nhau qua API (không import code trực tiếp).
+
+Lý do Order chỉ lưu customerId mà không lưu toàn bộ đối tượng Customer
+
+
+Tuân thủ nguyên tắc Bounded Context của DDD: Order và Customer thuộc hai ngữ cảnh khác nhau.
+Mỗi service có database riêng (Database per Service), không thể lưu object Customer vào bảng Order.
+Đảm bảo Loose Coupling giữa các service: Nếu Customer Service thay đổi cấu trúc, Order Service không bị ảnh hưởng.
+Tránh dữ liệu trùng lặp và không nhất quán giữa các database.
+Dễ dàng bảo trì, mở rộng và scale từng service độc lập.
+Khi cần thông tin chi tiết của khách hàng, Order Service sẽ gọi API của Customer Service.
+
+Kết luận:
+Việc phân tách hệ thống thành 3 microservices độc lập với database riêng và chỉ lưu customerId trong Order là thiết kế đúng chuẩn Microservices, giúp hệ thống linh hoạt, dễ bảo trì và dễ mở rộng sau này.
